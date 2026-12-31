@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>별이 용돈기입장</title>
+  <meta name="description" content="별이의 용돈 입금과 지출을 쉽고 귀엽게 기록하는 용돈기입장">
+  <meta name="theme-color" content="#FFC94A">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="별이용돈">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <img class="brand-mark" src="./icons/icon.svg" alt="" width="46" height="46">
+        <div class="brand-text">
+          <h1>별이 용돈기입장</h1>
+          <p class="brand-sub" id="today-line"></p>
+        </div>
+      </div>
+      <div class="currency-switch" role="tablist" aria-label="통화 고르기">
+        <button type="button" class="cur-btn" data-currency="IDR" role="tab" aria-selected="false">
+          <span class="cur-flag" aria-hidden="true">🇮🇩</span>
+          <span class="cur-name"><b>Rp</b> 발리</span>
+        </button>
+        <button type="button" class="cur-btn" data-currency="KRW" role="tab" aria-selected="false">
+          <span class="cur-flag" aria-hidden="true">🇰🇷</span>
+          <span class="cur-name"><b>₩</b> 한국</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ── 홈 ───────────────────────────── -->
+      <section class="view" id="view-home" data-view="home" aria-label="홈">
+        <div class="balance-card">
+          <div class="balance-head">
+            <span class="balance-label">지금 모은 돈</span>
+            <span class="balance-cur" id="home-cur-badge">Rp</span>
+          </div>
+          <div class="balance-figure" id="home-balance">Rp0</div>
+          <div class="balance-note" id="home-balance-note" hidden></div>
+          <div class="balance-split">
+            <div class="stat stat-in">
+              <span class="stat-k"><span aria-hidden="true">⬇️</span> 받은 돈</span>
+              <strong class="stat-v" id="home-total-in">Rp0</strong>
+            </div>
+            <div class="stat stat-out">
+              <span class="stat-k"><span aria-hidden="true">⬆️</span> 쓴 돈</span>
+              <strong class="stat-v" id="home-total-out">Rp0</strong>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="daily-btn" id="daily-btn">
+          <span class="daily-emoji" id="daily-emoji" aria-hidden="true">🎁</span>
+          <span class="daily-text">
+            <strong id="daily-label">오늘 용돈 받기</strong>
+            <small id="daily-sub">Rp50,000</small>
+          </span>
+          <span class="daily-arrow" aria-hidden="true">›</span>
+        </button>
+
+        <div class="quick-actions">
+          <button type="button" class="act act-in" id="btn-add-income">
+            <span class="act-plus" aria-hidden="true">+</span>
+            <span class="act-label">입금</span>
+            <small>받은 돈</small>
+          </button>
+          <button type="button" class="act act-out" id="btn-add-expense">
+            <span class="act-plus" aria-hidden="true">−</span>
+            <span class="act-label">지출</span>
+            <small>쓴 돈</small>
+          </button>
+        </div>
+
+        <div class="section-head">
+          <h2>최근 기록</h2>
+          <button type="button" class="link-btn" id="go-history">전체 보기 →</button>
+        </div>
+        <div id="home-recent" class="entry-list"></div>
+      </section>
+
+      <!-- ── 내역 ─────────────────────────── -->
+      <section class="view" id="view-history" data-view="history" aria-label="내역" hidden>
+        <div class="section-head">
+          <h2>내역</h2>
+        </div>
+        <div class="filter-row" role="group" aria-label="내역 거르기">
+          <button type="button" class="filter-chip is-active" data-filter="all">전체</button>
+          <button type="button" class="filter-chip" data-filter="income">입금</button>
+          <button type="button" class="filter-chip" data-filter="expense">지출</button>
+        </div>
+        <div id="history-list" class="day-groups"></div>
+      </section>
+
+      <!-- ── 요약 ─────────────────────────── -->
+      <section class="view" id="view-summary" data-view="summary" aria-label="요약" hidden>
+        <div class="section-head">
+          <h2>요약</h2>
+          <div class="mini-seg" role="group" aria-label="기간 고르기">
+            <button type="button" class="seg-btn is-active" data-period="month">이번 달</button>
+            <button type="button" class="seg-btn" data-period="all">전체</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>어디에 많이 썼을까?</h3>
+            <span class="card-total" id="summary-spend-total">Rp0</span>
+          </div>
+          <div id="summary-categories" class="bars"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h3>최근 7일 쓴 돈</h3>
+          </div>
+          <div id="summary-daily" class="bars bars-daily"></div>
+        </div>
+      </section>
+
+      <!-- ── 설정 ─────────────────────────── -->
+      <section class="view" id="view-settings" data-view="settings" aria-label="설정" hidden>
+        <div class="section-head">
+          <h2>설정</h2>
+        </div>
+
+        <div class="card set-card">
+          <h3 class="set-title">통화와 용돈</h3>
+          <div class="set-row">
+            <div class="set-info">
+              <span class="set-label" id="set-currency-label">기본 통화</span>
+              <small>앱을 열 때 먼저 보여 줄 통화예요</small>
+            </div>
+            <div class="mini-seg" role="group" aria-labelledby="set-currency-label">
+              <button type="button" class="seg-btn" data-set-currency="IDR">Rp</button>
+              <button type="button" class="seg-btn" data-set-currency="KRW">₩</button>
+            </div>
+          </div>
+
+          <div class="set-row set-row-col">
+            <div class="set-info">
+              <span class="set-label">매일 용돈 금액</span>
+              <small>‘오늘 용돈 받기’를 누르면 이 금액이 들어와요</small>
+            </div>
+            <div class="money-field">
+              <span class="money-prefix" aria-hidden="true">Rp</span>
+              <label class="sr-only" for="set-daily-idr">매일 용돈 (루피아)</label>
+              <input id="set-daily-idr" type="text" inputmode="numeric" autocomplete="off" value="50,000">
+            </div>
+            <div class="money-field">
+              <span class="money-prefix" aria-hidden="true">₩</span>
+              <label class="sr-only" for="set-daily-krw">매일 용돈 (원)</label>
+              <input id="set-daily-krw" type="text" inputmode="numeric" autocomplete="off" value="5,000">
+            </div>
+          </div>
+
+          <div class="set-row">
+            <div class="set-info">
+              <label class="set-label" for="set-rate">참고 환율</label>
+              <small>1 Rp를 원으로 바꾸면? (참고용으로만 보여 줘요)</small>
+            </div>
+            <div class="rate-field">
+              <span aria-hidden="true">1 Rp =</span>
+              <input id="set-rate" type="text" inputmode="decimal" autocomplete="off" value="0.0724" aria-label="1루피아의 원 환율">
+              <span aria-hidden="true">원</span>
+            </div>
+          </div>
+          <p class="rate-hint" id="rate-hint">Rp50,000 ≈ ₩3,620</p>
+        </div>
+
+        <div class="card set-card">
+          <h3 class="set-title">기록 옮기고 지키기</h3>
+          <p class="set-desc">기록은 이 기기 안에만 저장돼요. 새 휴대폰이나 다른 기기로 옮기려면 <b>백업 저장</b>을 꼭 해 두세요!</p>
+          <div class="btn-stack">
+            <button type="button" class="btn btn-soft" id="btn-backup"><span aria-hidden="true">💾</span> 백업 저장 (JSON)</button>
+            <button type="button" class="btn btn-soft" id="btn-restore"><span aria-hidden="true">📥</span> 백업 불러오기 (JSON)</button>
+            <button type="button" class="btn btn-soft" id="btn-csv"><span aria-hidden="true">📄</span> 표로 내보내기 (CSV)</button>
+            <input type="file" id="file-restore" accept=".json,application/json" hidden>
+          </div>
+          <p class="set-meta" id="backup-meta">지금 기록 0개</p>
+        </div>
+
+        <div class="card set-card danger-card">
+          <h3 class="set-title danger">처음부터 다시</h3>
+          <p class="set-desc">모든 입금·지출 기록과 설정이 지워져요. 되돌릴 수 없어요.</p>
+          <button type="button" class="btn btn-danger" id="btn-reset"><span aria-hidden="true">🧹</span> 전체 초기화</button>
+        </div>
+
+        <p class="foot-note">별이 용돈기입장 · v1.0 · 아빠 지미가 만들었어요 💛</p>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="메뉴">
+      <button type="button" class="tab is-active" data-tab="home" aria-current="page">
+        <span class="tab-ico" aria-hidden="true">🏠</span><span>홈</span>
+      </button>
+      <button type="button" class="tab" data-tab="history">
+        <span class="tab-ico" aria-hidden="true">📒</span><span>내역</span>
+      </button>
+      <button type="button" class="tab" data-tab="summary">
+        <span class="tab-ico" aria-hidden="true">📊</span><span>요약</span>
+      </button>
+      <button type="button" class="tab" data-tab="settings">
+        <span class="tab-ico" aria-hidden="true">⚙️</span><span>설정</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ── 입금/지출 기록 시트 ─────────────── -->
+  <div class="sheet-layer" id="sheet-layer" hidden>
+    <div class="sheet-backdrop" id="sheet-backdrop"></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="sheet-grab" aria-hidden="true"></div>
+      <header class="sheet-head">
+        <h2 id="sheet-title">쓴 돈 기록</h2>
+        <button type="button" class="icon-btn" id="sheet-close" aria-label="닫기">✕</button>
+      </header>
+      <form id="entry-form" novalidate>
+        <div class="type-toggle" role="group" aria-label="종류 고르기">
+          <button type="button" class="type-btn type-in" data-type="income">+ 입금</button>
+          <button type="button" class="type-btn type-out" data-type="expense">− 지출</button>
+        </div>
+
+        <label class="field-label" for="entry-amount">얼마?</label>
+        <div class="amount-field">
+          <span class="amount-cur" id="entry-cur" aria-hidden="true">Rp</span>
+          <input id="entry-amount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="entry-amount-hint">
+        </div>
+        <p class="amount-hint" id="entry-amount-hint">아래 빠른 금액을 눌러도 돼요!</p>
+        <div class="chips" id="amount-chips" role="group" aria-label="빠른 금액"></div>
+
+        <label class="field-label" for="entry-date">언제?</label>
+        <input id="entry-date" type="date" class="date-input">
+
+        <span class="field-label" id="cat-label">어떤 종류?</span>
+        <div class="cat-grid" id="cat-grid" role="group" aria-labelledby="cat-label"></div>
+
+        <label class="field-label" for="entry-memo">메모 (있으면 적어요)</label>
+        <input id="entry-memo" type="text" class="text-input" maxlength="40" autocomplete="off" placeholder="예: 발리 마트에서 아이스크림">
+
+        <div class="sheet-actions">
+          <button type="button" class="btn btn-danger-soft" id="entry-delete" hidden><span aria-hidden="true">🗑️</span> 이 기록 지우기</button>
+          <button type="submit" class="btn btn-primary" id="entry-save">기록하기</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- ── 확인 창 ──────────────────────────── -->
+  <div class="confirm-layer" id="confirm-layer" hidden>
+    <div class="confirm-backdrop" id="confirm-backdrop"></div>
+    <div class="confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+      <div class="confirm-emoji" id="confirm-emoji" aria-hidden="true">🤔</div>
+      <h2 id="confirm-title">정말?</h2>
+      <p id="confirm-message"></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-soft" id="confirm-cancel">취소</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

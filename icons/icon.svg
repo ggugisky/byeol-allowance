@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="별이 용돈기입장 앱 아이콘">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE580"/>
+      <stop offset="1" stop-color="#FFB02A"/>
+    </linearGradient>
+    <radialGradient id="coin" cx="0.35" cy="0.28" r="0.85">
+      <stop offset="0" stop-color="#FFE58C"/>
+      <stop offset="1" stop-color="#FFD045"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="465" cy="35" r="150" fill="#fff" opacity=".12"/>
+  <circle cx="35" cy="480" r="125" fill="#fff" opacity=".09"/>
+
+  <!-- sparkles -->
+  <path d="M404 56 l14 40 40 14 -40 14 -14 40 -14 -40 -40 -14 40 -14z" fill="#FFF9E2" opacity=".97"/>
+  <path d="M121 380 l9 25 25 9 -25 9 -9 25 -9 -25 -25 -9 25 -9z" fill="#FFF9E2" opacity=".92"/>
+  <path d="M76 86 l4.5 12.5 12.5 4.5 -12.5 4.5 -4.5 12.5 -4.5 -12.5 -12.5 -4.5 12.5 -4.5z" fill="#FFF9E2" opacity=".78"/>
+  <circle cx="431" cy="165" r="7.5" fill="#FFF9E2" opacity=".84"/>
+  <circle cx="94" cy="350" r="5.5" fill="#FFF9E2" opacity=".76"/>
+
+  <!-- coin -->
+  <circle cx="256" cy="267" r="166" fill="#E89516"/>
+  <circle cx="256" cy="264" r="151" fill="url(#coin)"/>
+  <circle cx="256" cy="264" r="123" fill="none" stroke="#E89516" stroke-width="7.5" opacity=".67"/>
+  <path d="M186 178 a106 106 0 0 1 18 -18" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" opacity=".6"/>
+
+  <!-- cute face -->
+  <ellipse cx="210" cy="239" rx="15" ry="19" fill="#6B3E0A"/>
+  <ellipse cx="302" cy="239" rx="15" ry="19" fill="#6B3E0A"/>
+  <circle cx="205" cy="233" r="5" fill="#fff" opacity=".95"/>
+  <circle cx="297" cy="233" r="5" fill="#fff" opacity=".95"/>
+  <ellipse cx="169" cy="295" rx="21.5" ry="12.5" fill="#FF805A" opacity=".6"/>
+  <ellipse cx="343" cy="295" rx="21.5" ry="12.5" fill="#FF805A" opacity=".6"/>
+  <path d="M198.5 277 a57.5 55 0 0 0 115 0" fill="none" stroke="#6B3E0A" stroke-width="12" stroke-linecap="round"/>
+</svg>
