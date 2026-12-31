@@ -118,7 +118,7 @@
     { amount: 17000, cat: 'snack', memo: '슈퍼 장보기' },
     { amount: 7000, cat: 'drink', memo: '음료수' },
     { amount: 17000, cat: 'snack', memo: '과자' },
-    { amount: 14000, cat: 'other-out', memo: '기타 소액 지출 (차액 정산)' }
+    { amount: 14000, cat: 'drink', memo: '음료' }
   ];
   const SEED_ENTRIES = (() => {
     const list = [];
