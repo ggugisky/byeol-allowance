@@ -32,11 +32,9 @@
       </div>
       <div class="currency-switch" role="tablist" aria-label="통화 고르기">
         <button type="button" class="cur-btn" data-currency="IDR" role="tab" aria-selected="false">
-          <span class="cur-flag" aria-hidden="true">🇮🇩</span>
           <span class="cur-name"><b>Rp</b> 발리</span>
         </button>
         <button type="button" class="cur-btn" data-currency="KRW" role="tab" aria-selected="false">
-          <span class="cur-flag" aria-hidden="true">🇰🇷</span>
           <span class="cur-name"><b>₩</b> 한국</span>
         </button>
       </div>
@@ -236,9 +234,8 @@
         <label class="field-label" for="entry-amount">얼마?</label>
         <div class="amount-field">
           <span class="amount-cur" id="entry-cur" aria-hidden="true">Rp</span>
-          <input id="entry-amount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="entry-amount-hint">
+          <input id="entry-amount" type="text" inputmode="numeric" autocomplete="off" placeholder="0">
         </div>
-        <p class="amount-hint" id="entry-amount-hint">아래 빠른 금액을 눌러도 돼요!</p>
         <div class="chips" id="amount-chips" role="group" aria-label="빠른 금액"></div>
 
         <label class="field-label" for="entry-date">언제?</label>
