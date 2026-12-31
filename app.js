@@ -103,13 +103,23 @@
 
   /* ─────────────── state ─────────────── */
   /* Bali allowance records: daily allowance received 2026-12-13 ~ 2026-12-31
-     (19 days × Rp65,000 = Rp1,235,000), minus spending already made so the balance is Rp900,000
-     (one lump expense of Rp335,000 = 1,235,000 − 900,000).
+     (19 days × Rp65,000 = Rp1,235,000), minus the itemized spending below (Rp335,000 total)
+     so the balance is Rp900,000. Dates for the spending items are not known individually,
+     so they all sit on 2026-12-31 and can be edited in the app.
      Used only for a first-time (no saved data) load; never re-applied once localStorage holds a state. */
   const BALI_ALLOWANCE_FIRST_DATE = '2026-12-13';
   const BALI_ALLOWANCE_LAST_DATE = '2026-12-31';
   const BALI_ALLOWANCE_AMOUNT = 65000;
-  const BALI_SPENT_AMOUNT = 335000;
+  const BALI_SPENDINGS = [
+    { amount: 200000, cat: 'activity', memo: '머리 묶기' },
+    { amount: 10000, cat: 'other-out', memo: '머리 묶기 팁' },
+    { amount: 35000, cat: 'toy', memo: '레드판다 인형' },
+    { amount: 35000, cat: 'snack', memo: '숙소 수영장 아이스크림' },
+    { amount: 17000, cat: 'snack', memo: '슈퍼 장보기' },
+    { amount: 7000, cat: 'drink', memo: '음료수' },
+    { amount: 17000, cat: 'snack', memo: '과자' },
+    { amount: 14000, cat: 'other-out', memo: '기타 소액 지출 (차액 정산)' }
+  ];
   const SEED_ENTRIES = (() => {
     const list = [];
     const first = parseDateStr(BALI_ALLOWANCE_FIRST_DATE);
@@ -129,15 +139,17 @@
         createdAt: base + i * 1000
       });
     }
-    list.push({
-      id: 'bali-spending-2026-12-31',
-      currency: 'IDR',
-      type: 'expense',
-      amount: BALI_SPENT_AMOUNT,
-      cat: 'other-out',
-      date: BALI_ALLOWANCE_LAST_DATE,
-      memo: '12/13~31 지출 정산',
-      createdAt: base + 20 * 1000
+    BALI_SPENDINGS.forEach((item, idx) => {
+      list.push({
+        id: `bali-spending-${idx + 1}-2026-12-31`,
+        currency: 'IDR',
+        type: 'expense',
+        amount: item.amount,
+        cat: item.cat,
+        date: BALI_ALLOWANCE_LAST_DATE,
+        memo: item.memo,
+        createdAt: base + (20 + idx) * 1000
+      });
     });
     return list;
   })();
