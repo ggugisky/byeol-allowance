@@ -30,14 +30,6 @@
           <p class="brand-sub" id="today-line"></p>
         </div>
       </div>
-      <div class="currency-switch" role="tablist" aria-label="통화 고르기">
-        <button type="button" class="cur-btn" data-currency="IDR" role="tab" aria-selected="false">
-          <span class="cur-name"><b>Rp</b> 발리</span>
-        </button>
-        <button type="button" class="cur-btn" data-currency="KRW" role="tab" aria-selected="false">
-          <span class="cur-name"><b>₩</b> 한국</span>
-        </button>
-      </div>
     </header>
 
     <main id="main">
@@ -135,32 +127,16 @@
         </div>
 
         <div class="card set-card">
-          <h3 class="set-title">통화와 용돈</h3>
-          <div class="set-row">
-            <div class="set-info">
-              <span class="set-label" id="set-currency-label">기본 통화</span>
-              <small>앱을 열 때 먼저 보여 줄 통화예요</small>
-            </div>
-            <div class="mini-seg" role="group" aria-labelledby="set-currency-label">
-              <button type="button" class="seg-btn" data-set-currency="IDR">Rp</button>
-              <button type="button" class="seg-btn" data-set-currency="KRW">₩</button>
-            </div>
-          </div>
+          <h3 class="set-title">용돈과 환율</h3>
 
           <div class="set-row set-row-col">
             <div class="set-info">
-              <span class="set-label">매일 용돈 금액</span>
+              <label class="set-label" for="set-daily-idr">매일 용돈 금액</label>
               <small>‘오늘 용돈 받기’를 누르면 이 금액이 들어와요</small>
             </div>
             <div class="money-field">
               <span class="money-prefix" aria-hidden="true">Rp</span>
-              <label class="sr-only" for="set-daily-idr">매일 용돈 (루피아)</label>
               <input id="set-daily-idr" type="text" inputmode="numeric" autocomplete="off" value="65,000">
-            </div>
-            <div class="money-field">
-              <span class="money-prefix" aria-hidden="true">₩</span>
-              <label class="sr-only" for="set-daily-krw">매일 용돈 (원)</label>
-              <input id="set-daily-krw" type="text" inputmode="numeric" autocomplete="off" value="5,000">
             </div>
           </div>
 

@@ -1,6 +1,6 @@
 /* 별이 용돈기입장 — service worker (relative paths so GitHub Pages subpaths work) */
 const CACHE_PREFIX = 'byeol-allowance-';
-const CACHE_NAME = CACHE_PREFIX + 'v4';
+const CACHE_NAME = CACHE_PREFIX + 'v5';
 
 const APP_SHELL = [
   './',

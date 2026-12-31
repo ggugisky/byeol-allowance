@@ -6,10 +6,9 @@
   const STORAGE_KEY = 'byeol-allowance-v1';
   const APP_VERSION = 1;
 
-  const CURRENCIES = {
-    IDR: { symbol: 'Rp', quick: [5000, 10000, 20000, 50000, 100000] },
-    KRW: { symbol: '₩', quick: [1000, 5000, 10000, 20000] }
-  };
+  /* 장부는 루피아(Rp) 하나뿐 — 원화(₩)는 참고 환율 문구에만 쓴다 */
+  const IDR = { symbol: 'Rp', quick: [5000, 10000, 20000, 50000, 100000] };
+  const KRW_SYMBOL = '₩';
 
   const CATEGORIES = {
     income: [
@@ -71,11 +70,14 @@
     return Math.round(Math.abs(n)).toLocaleString('ko-KR');
   }
 
-  function fmtMoney(amount, cur) {
-    const symbol = (CURRENCIES[cur] || CURRENCIES.IDR).symbol;
+  function fmtMoney(amount) {
     const rounded = Math.round(Number(amount) || 0);
     const sign = rounded < 0 ? '−' : '';
-    return sign + symbol + numStr(rounded);
+    return sign + IDR.symbol + numStr(rounded);
+  }
+
+  function fmtKrw(amount) {
+    return KRW_SYMBOL + numStr(Math.round(Number(amount) || 0));
   }
 
   function dateLabel(dateStr) {
@@ -158,8 +160,7 @@
     return {
       version: APP_VERSION,
       settings: {
-        defaultCurrency: 'IDR',
-        dailyAllowance: { IDR: 65000, KRW: 5000 },
+        dailyAllowance: 65000,
         idrToKrw: 0.0724
       },
       entries: []
@@ -177,15 +178,14 @@
     if (!raw || typeof raw !== 'object') return base;
 
     const s = raw.settings && typeof raw.settings === 'object' ? raw.settings : {};
-    base.settings.defaultCurrency = s.defaultCurrency === 'KRW' ? 'KRW' : 'IDR';
 
-    const da = s.dailyAllowance && typeof s.dailyAllowance === 'object' ? s.dailyAllowance : {};
+    /* v4 이하 저장본은 dailyAllowance가 { IDR, KRW } 객체였다 — 그중 IDR 값만 꺼내 쓴다 */
+    const da = s.dailyAllowance && typeof s.dailyAllowance === 'object' ? s.dailyAllowance : null;
     const toAmount = (v, fallback) => {
       const n = Number(v);
       return Number.isFinite(n) && n >= 0 ? Math.min(Math.round(n), 999999999999) : fallback;
     };
-    base.settings.dailyAllowance.IDR = toAmount(da.IDR, 65000);
-    base.settings.dailyAllowance.KRW = toAmount(da.KRW, 5000);
+    base.settings.dailyAllowance = toAmount(da ? da.IDR : s.dailyAllowance, 65000);
 
     const rate = Number(s.idrToKrw);
     base.settings.idrToKrw = Number.isFinite(rate) && rate > 0 ? Math.min(rate, 1000) : 0.0724;
@@ -195,11 +195,12 @@
     const entries = [];
     rawEntries.forEach((e) => {
       if (!e || typeof e !== 'object') return;
-      const currency = e.currency === 'KRW' ? 'KRW' : (e.currency === 'IDR' ? 'IDR' : null);
+      /* 통화 표시가 없는 옛 기록은 루피아(Rp)로 본다. 옛 KRW 기록은 지우지 않고 보관만 하며 화면에는 Rp만 보여 준다. */
+      const currency = typeof e.currency === 'string' && e.currency.toUpperCase() === 'KRW' ? 'KRW' : 'IDR';
       const type = e.type === 'income' || e.type === 'expense' ? e.type : null;
       const amount = Number(e.amount);
       const date = isDateStr(e.date) ? e.date : null;
-      if (!currency || !type || !Number.isFinite(amount) || amount <= 0 || !date) return;
+      if (!type || !Number.isFinite(amount) || amount <= 0 || !date) return;
 
       let id = typeof e.id === 'string' && e.id ? e.id.slice(0, 64) : uid();
       while (seen.has(id)) id = uid();
@@ -244,7 +245,7 @@
   }
 
   let state = defaultState();
-  const ui = { currency: 'IDR', tab: 'home', filter: 'all', period: 'month' };
+  const ui = { tab: 'home', filter: 'all', period: 'month' };
 
   function save() {
     try {
@@ -255,14 +256,14 @@
   }
 
   /* ─────────────── selectors ─────────────── */
-  function entriesFor(cur) {
-    return state.entries.filter((e) => e.currency === cur);
+  function idrEntries() {
+    return state.entries.filter((e) => e.currency !== 'KRW');
   }
 
-  function totals(cur) {
+  function totals() {
     let income = 0;
     let expense = 0;
-    entriesFor(cur).forEach((e) => {
+    idrEntries().forEach((e) => {
       if (e.type === 'income') income += e.amount;
       else expense += e.amount;
     });
@@ -329,14 +330,6 @@
     $('today-line').textContent = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAYS[now.getDay()]}요일`;
   }
 
-  function renderCurrency() {
-    document.querySelectorAll('.cur-btn').forEach((btn) => {
-      const on = btn.dataset.currency === ui.currency;
-      btn.classList.toggle('is-active', on);
-      btn.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-  }
-
   function buildEmpty(emoji, title, sub, small) {
     const wrap = el('div', 'empty' + (small ? ' small' : ''));
     wrap.append(el('div', 'empty-emoji', emoji), el('p', 'empty-title', title), el('p', 'empty-sub', sub));
@@ -349,40 +342,38 @@
     btn.type = 'button';
     btn.setAttribute(
       'aria-label',
-      `${cat.label} ${entry.type === 'income' ? '입금' : '지출'} ${fmtMoney(entry.amount, entry.currency)}${entry.memo ? ', 메모 ' + entry.memo : ''}, 고치기`
+      `${cat.label} ${entry.type === 'income' ? '입금' : '지출'} ${fmtMoney(entry.amount)}${entry.memo ? ', 메모 ' + entry.memo : ''}, 고치기`
     );
     const emoji = el('span', 'entry-emoji', cat.emoji);
     emoji.setAttribute('aria-hidden', 'true');
     const main = el('span', 'entry-main');
     main.append(el('span', 'entry-cat', cat.label));
     if (entry.memo) main.append(el('span', 'entry-memo', entry.memo));
-    const amount = el('span', 'entry-amt', (entry.type === 'income' ? '+' : '−') + fmtMoney(entry.amount, entry.currency));
+    const amount = el('span', 'entry-amt', (entry.type === 'income' ? '+' : '−') + fmtMoney(entry.amount));
     btn.append(emoji, main, amount);
     btn.addEventListener('click', () => openSheetForEdit(entry));
     return btn;
   }
 
   function renderHome() {
-    const cur = ui.currency;
-    const t = totals(cur);
+    const t = totals();
 
-    $('home-cur-badge').textContent = CURRENCIES[cur].symbol;
     const balEl = $('home-balance');
-    balEl.textContent = fmtMoney(t.balance, cur);
+    balEl.textContent = fmtMoney(t.balance);
     balEl.classList.toggle('is-negative', t.balance < 0);
-    $('home-total-in').textContent = fmtMoney(t.income, cur);
-    $('home-total-out').textContent = fmtMoney(t.expense, cur);
+    $('home-total-in').textContent = fmtMoney(t.income);
+    $('home-total-out').textContent = fmtMoney(t.expense);
 
     const note = $('home-balance-note');
-    if (cur === 'IDR' && state.settings.idrToKrw > 0) {
-      note.textContent = `참고용 환율로 약 ${fmtMoney(Math.round(t.balance * state.settings.idrToKrw), 'KRW')}`;
+    if (state.settings.idrToKrw > 0) {
+      note.textContent = `참고용 환율로 약 ${fmtKrw(t.balance * state.settings.idrToKrw)}`;
       note.hidden = false;
     } else {
       note.hidden = true;
     }
 
-    const amount = state.settings.dailyAllowance[cur];
-    const doneToday = entriesFor(cur).some(
+    const amount = state.settings.dailyAllowance;
+    const doneToday = idrEntries().some(
       (e) => e.type === 'income' && e.cat === 'allowance' && e.date === todayStr()
     );
     const dailyBtn = $('daily-btn');
@@ -391,13 +382,13 @@
     $('daily-label').textContent = doneToday ? '오늘 용돈 받았어요!' : '오늘 용돈 받기';
     if (amount > 0) {
       $('daily-sub').textContent = doneToday
-        ? `${fmtMoney(amount, cur)} · 한 번 더 받으려면 누르기`
-        : `한 번 누르면 ${fmtMoney(amount, cur)}이 들어와요`;
+        ? `${fmtMoney(amount)} · 한 번 더 받으려면 누르기`
+        : `한 번 누르면 ${fmtMoney(amount)}이 들어와요`;
     } else {
       $('daily-sub').textContent = '설정에서 매일 용돈 금액을 정해 주세요';
     }
 
-    const recent = sortedDesc(entriesFor(cur)).slice(0, 4);
+    const recent = sortedDesc(idrEntries()).slice(0, 4);
     const box = $('home-recent');
     box.textContent = '';
     if (!recent.length) {
@@ -408,8 +399,7 @@
   }
 
   function renderHistory() {
-    const cur = ui.currency;
-    let list = entriesFor(cur);
+    let list = idrEntries();
     if (ui.filter !== 'all') list = list.filter((e) => e.type === ui.filter);
     list = sortedDesc(list);
 
@@ -448,8 +438,8 @@
         else out += e.amount;
       });
       const totalsWrap = el('div', 'day-totals');
-      if (inc > 0) totalsWrap.append(el('span', 'day-tot-in', '+' + fmtMoney(inc, cur)));
-      if (out > 0) totalsWrap.append(el('span', 'day-tot-out', '−' + fmtMoney(out, cur)));
+      if (inc > 0) totalsWrap.append(el('span', 'day-tot-in', '+' + fmtMoney(inc)));
+      if (out > 0) totalsWrap.append(el('span', 'day-tot-out', '−' + fmtMoney(out)));
 
       head.append(titleWrap, totalsWrap);
       group.append(head);
@@ -459,7 +449,6 @@
   }
 
   function renderSummary() {
-    const cur = ui.currency;
     const today = todayStr();
     const monthPrefix = today.slice(0, 7);
 
@@ -469,13 +458,13 @@
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
 
-    let list = entriesFor(cur);
+    let list = idrEntries();
     if (ui.period === 'month') list = list.filter((e) => e.date.slice(0, 7) === monthPrefix);
 
     /* spending by category */
     const expenses = list.filter((e) => e.type === 'expense');
     const total = expenses.reduce((sum, e) => sum + e.amount, 0);
-    $('summary-spend-total').textContent = fmtMoney(total, cur);
+    $('summary-spend-total').textContent = fmtMoney(total);
 
     const catBox = $('summary-categories');
     catBox.textContent = '';
@@ -502,7 +491,7 @@
         emoji.setAttribute('aria-hidden', 'true');
         name.append(emoji, el('span', '', cat.label));
         const fig = el('span', 'bar-figure');
-        fig.append(el('span', 'bar-amt', fmtMoney(amt, cur)), el('span', 'bar-pct', pct + '%'));
+        fig.append(el('span', 'bar-amt', fmtMoney(amt)), el('span', 'bar-pct', pct + '%'));
         top.append(name, fig);
 
         const track = el('div', 'bar-track');
@@ -524,7 +513,7 @@
       days.push({ date: d, spent: 0 });
     }
     const dayIndex = new Map(days.map((d, i) => [d.date, i]));
-    entriesFor(cur).forEach((e) => {
+    idrEntries().forEach((e) => {
       if (e.type !== 'expense') return;
       const idx = dayIndex.get(e.date);
       if (idx !== undefined) days[idx].spent += e.amount;
@@ -552,42 +541,31 @@
       }
       track.append(fill);
 
-      row.append(track, el('span', 'day-amt', fmtMoney(spent, cur)));
+      row.append(track, el('span', 'day-amt', fmtMoney(spent)));
       dayBox.append(row);
     });
   }
 
   function updateRateHint() {
-    const idr = state.settings.dailyAllowance.IDR;
+    const idr = state.settings.dailyAllowance;
     const rate = state.settings.idrToKrw;
     $('rate-hint').textContent = idr > 0 && rate > 0
-      ? `${fmtMoney(idr, 'IDR')} ≈ ${fmtMoney(Math.round(idr * rate), 'KRW')} (참고용)`
+      ? `${fmtMoney(idr)} ≈ ${fmtKrw(idr * rate)} (참고용)`
       : '참고 환율은 참고용으로만 보여 줘요';
   }
 
   function renderSettings() {
-    document.querySelectorAll('[data-set-currency]').forEach((btn) => {
-      const on = btn.dataset.setCurrency === state.settings.defaultCurrency;
-      btn.classList.toggle('is-active', on);
-      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-
     const setIdr = $('set-daily-idr');
-    const setKrw = $('set-daily-krw');
     const setRate = $('set-rate');
-    if (document.activeElement !== setIdr) setIdr.value = state.settings.dailyAllowance.IDR.toLocaleString('ko-KR');
-    if (document.activeElement !== setKrw) setKrw.value = state.settings.dailyAllowance.KRW.toLocaleString('ko-KR');
+    if (document.activeElement !== setIdr) setIdr.value = state.settings.dailyAllowance.toLocaleString('ko-KR');
     if (document.activeElement !== setRate) setRate.value = String(state.settings.idrToKrw);
     updateRateHint();
 
-    const nIdr = state.entries.filter((e) => e.currency === 'IDR').length;
-    const nKrw = state.entries.filter((e) => e.currency === 'KRW').length;
-    $('backup-meta').textContent = `지금 기록 ${state.entries.length}개 (Rp ${nIdr}개 · ₩ ${nKrw}개)`;
+    $('backup-meta').textContent = `지금 기록 ${idrEntries().length}개`;
   }
 
   function renderAll() {
     renderTodayLine();
-    renderCurrency();
     renderHome();
     renderHistory();
     renderSummary();
@@ -639,7 +617,7 @@
   }
 
   /* ─────────────── entry sheet ─────────────── */
-  const sheet = { mode: 'create', id: null, type: 'expense', cat: 'other-out', currency: 'IDR' };
+  const sheet = { mode: 'create', id: null, type: 'expense', cat: 'other-out' };
 
   function updateChipActive() {
     const digits = $('entry-amount').value.replace(/[^\d]/g, '');
@@ -658,12 +636,12 @@
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
 
-    $('entry-cur').textContent = CURRENCIES[sheet.currency].symbol;
+    $('entry-cur').textContent = IDR.symbol;
 
     const chipsBox = $('amount-chips');
     chipsBox.textContent = '';
-    CURRENCIES[sheet.currency].quick.forEach((value) => {
-      const chip = el('button', 'chip', fmtMoney(value, sheet.currency));
+    IDR.quick.forEach((value) => {
+      const chip = el('button', 'chip', fmtMoney(value));
       chip.type = 'button';
       chip.dataset.amount = String(value);
       chip.addEventListener('click', () => {
@@ -721,7 +699,6 @@
     sheet.id = null;
     sheet.type = type === 'income' ? 'income' : 'expense';
     sheet.cat = defaultCatFor(sheet.type);
-    sheet.currency = ui.currency;
     $('entry-amount').value = '';
     $('entry-date').value = todayStr();
     $('entry-memo').value = '';
@@ -735,7 +712,6 @@
     sheet.id = entry.id;
     sheet.type = entry.type;
     sheet.cat = entry.cat;
-    sheet.currency = entry.currency;
     $('entry-amount').value = entry.amount.toLocaleString('ko-KR');
     $('entry-date').value = entry.date;
     $('entry-memo').value = entry.memo || '';
@@ -783,7 +759,7 @@
 
     state.entries.push({
       id: uid(),
-      currency: sheet.currency,
+      currency: 'IDR',
       type: sheet.type,
       amount,
       cat,
@@ -795,8 +771,8 @@
     closeSheet();
     renderAll();
     toast(sheet.type === 'income'
-      ? `${fmtMoney(amount, sheet.currency)} 받았어요! 🎉`
-      : `${fmtMoney(amount, sheet.currency)} 썼어요 · 기록 완료!`);
+      ? `${fmtMoney(amount)} 받았어요! 🎉`
+      : `${fmtMoney(amount)} 썼어요 · 기록 완료!`);
   }
 
   async function handleEntryDelete() {
@@ -810,7 +786,7 @@
     const ok = await askConfirm({
       emoji: '🗑️',
       title: '이 기록을 지울까요?',
-      message: `${cat.emoji} ${cat.label} · ${fmtMoney(target.amount, target.currency)}${target.memo ? '\n“' + target.memo + '”' : ''}\n지우면 되돌릴 수 없어요.`,
+      message: `${cat.emoji} ${cat.label} · ${fmtMoney(target.amount)}${target.memo ? '\n“' + target.memo + '”' : ''}\n지우면 되돌릴 수 없어요.`,
       okLabel: '지우기',
       cancelLabel: '그만두기'
     });
@@ -824,22 +800,21 @@
 
   /* ─────────────── daily allowance ─────────────── */
   async function handleDailyAllowance() {
-    const cur = ui.currency;
-    const amount = state.settings.dailyAllowance[cur];
+    const amount = state.settings.dailyAllowance;
     if (!amount || amount <= 0) {
       toast('설정에서 매일 용돈 금액을 먼저 정해 주세요 ⚙️');
       switchTab('settings');
       return;
     }
     const today = todayStr();
-    const already = entriesFor(cur).some(
+    const already = idrEntries().some(
       (e) => e.type === 'income' && e.cat === 'allowance' && e.date === today
     );
     if (already) {
       const ok = await askConfirm({
         emoji: '🎁',
         title: '오늘 용돈을 또 받을까요?',
-        message: `오늘 이미 매일 용돈 ${fmtMoney(amount, cur)}을 받았어요.\n한 번 더 받으면 두 번 기록돼요.`,
+        message: `오늘 이미 매일 용돈 ${fmtMoney(amount)}을 받았어요.\n한 번 더 받으면 두 번 기록돼요.`,
         okLabel: '한 번 더 받기',
         cancelLabel: '괜찮아요',
         danger: false
@@ -848,7 +823,7 @@
     }
     state.entries.push({
       id: uid(),
-      currency: cur,
+      currency: 'IDR',
       type: 'income',
       amount,
       cat: 'allowance',
@@ -858,7 +833,7 @@
     });
     save();
     renderAll();
-    toast(`오늘 용돈 ${fmtMoney(amount, cur)}을 받았어요! 🎉`);
+    toast(`오늘 용돈 ${fmtMoney(amount)}을 받았어요! 🎉`);
   }
 
   /* ─────────────── backup / export ─────────────── */
@@ -886,7 +861,7 @@
       new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
       `byeol-allowance-backup-${todayStr()}.json`
     );
-    toast(`백업 파일을 저장했어요! (기록 ${state.entries.length}개)`);
+    toast(`백업 파일을 저장했어요! (기록 ${idrEntries().length}개)`);
   }
 
   function csvCell(value) {
@@ -898,7 +873,7 @@
 
   function exportCsv() {
     const rows = [['날짜', '구분', '통화', '카테고리', '금액', '메모']];
-    const sorted = state.entries.slice().sort((a, b) => {
+    const sorted = idrEntries().sort((a, b) => {
       if (a.date === b.date) return (a.createdAt || 0) - (b.createdAt || 0);
       return a.date < b.date ? -1 : 1;
     });
@@ -906,7 +881,7 @@
       rows.push([
         e.date,
         e.type === 'income' ? '입금' : '지출',
-        e.currency,
+        'IDR',
         findCat(e.type, e.cat).label,
         String(e.amount),
         e.memo || ''
@@ -914,7 +889,7 @@
     });
     const csv = '\uFEFF' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
     downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `byeol-allowance-${todayStr()}.csv`);
-    toast(`표 파일을 저장했어요! (기록 ${state.entries.length}개)`);
+    toast(`표 파일을 저장했어요! (기록 ${sorted.length}개)`);
   }
 
   function handleRestoreFile(file) {
@@ -938,18 +913,17 @@
         return;
       }
       const incoming = sanitizeState(parsed);
-      const count = incoming.entries.length;
+      const count = incoming.entries.filter((e) => e.currency === 'IDR').length;
       const ok = await askConfirm({
         emoji: '📥',
         title: '백업을 불러올까요?',
-        message: `기록 ${count}개를 불러와요.\n지금 있는 기록 ${state.entries.length}개는 백업 내용으로 바뀌어요.`,
+        message: `기록 ${count}개를 불러와요.\n지금 있는 기록 ${idrEntries().length}개는 백업 내용으로 바뀌어요.`,
         okLabel: '불러오기',
         cancelLabel: '취소',
         danger: false
       });
       if (!ok) return;
       state = incoming;
-      ui.currency = state.settings.defaultCurrency;
       save();
       renderAll();
       toast(`백업을 불러왔어요! 기록 ${count}개`);
@@ -961,7 +935,7 @@
     const first = await askConfirm({
       emoji: '⚠️',
       title: '정말 전부 지울까요?',
-      message: `입금·지출 기록 ${state.entries.length}개와 모든 설정이 사라져요.`,
+      message: `입금·지출 기록 ${idrEntries().length}개와 모든 설정이 사라져요.`,
       okLabel: '지우기',
       cancelLabel: '취소'
     });
@@ -975,7 +949,6 @@
     });
     if (!second) return;
     state = defaultState();
-    ui.currency = state.settings.defaultCurrency;
     ui.filter = 'all';
     document.querySelectorAll('.filter-chip').forEach((b) => b.classList.toggle('is-active', b.dataset.filter === 'all'));
     save();
@@ -1000,15 +973,6 @@
 
   /* ─────────────── events ─────────────── */
   function bindEvents() {
-    document.querySelectorAll('.cur-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const cur = btn.dataset.currency;
-        if (ui.currency === cur) return;
-        ui.currency = cur;
-        renderAll();
-      });
-    });
-
     document.querySelectorAll('.tab').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
@@ -1063,20 +1027,7 @@
     $('confirm-backdrop').addEventListener('click', () => settleConfirm(false));
 
     /* settings */
-    document.querySelectorAll('[data-set-currency]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const cur = btn.dataset.setCurrency;
-        if (state.settings.defaultCurrency === cur) return;
-        state.settings.defaultCurrency = cur;
-        ui.currency = cur;
-        save();
-        renderAll();
-        toast(cur === 'IDR' ? '기본 통화를 Rp(발리)로 했어요' : '기본 통화를 ₩(한국)으로 했어요');
-      });
-    });
-
-    bindMoneySetting($('set-daily-idr'), (n) => { state.settings.dailyAllowance.IDR = n; });
-    bindMoneySetting($('set-daily-krw'), (n) => { state.settings.dailyAllowance.KRW = n; });
+    bindMoneySetting($('set-daily-idr'), (n) => { state.settings.dailyAllowance = n; });
 
     const rateInput = $('set-rate');
     rateInput.addEventListener('input', () => {
@@ -1143,7 +1094,6 @@
   /* ─────────────── init ─────────────── */
   function init() {
     state = loadState();
-    ui.currency = state.settings.defaultCurrency;
     bindEvents();
     renderAll();
     switchTab('home');

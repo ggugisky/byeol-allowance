@@ -112,9 +112,6 @@ button { -webkit-tap-highlight-color: transparent; }
 }
 
 .top {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
   padding: 6px 2px 2px;
 }
 
@@ -139,39 +136,6 @@ button { -webkit-tap-highlight-color: transparent; }
   font-weight: 600;
   color: var(--ink-soft);
 }
-
-.currency-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-  padding: 5px;
-  background: var(--paper-deep);
-  border: 1.5px solid var(--line);
-  border-radius: 999px;
-}
-.cur-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 46px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-soft);
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background .18s ease, color .18s ease, box-shadow .18s ease, transform .1s ease;
-}
-.cur-btn:active { transform: scale(.97); }
-.cur-btn.is-active {
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: var(--shadow-soft);
-}
-.cur-btn b { font-family: var(--font-display); font-weight: 400; font-size: 16px; }
 
 /* ── 뷰 ──────────────────────────────── */
 .view {
