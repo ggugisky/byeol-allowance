@@ -102,16 +102,62 @@
   }
 
   /* ─────────────── state ─────────────── */
+  /* Bali allowance records: daily allowance received 2026-12-13 ~ 2026-12-31
+     (19 days × Rp65,000 = Rp1,235,000), minus spending already made so the balance is Rp900,000
+     (one lump expense of Rp335,000 = 1,235,000 − 900,000).
+     Used only for a first-time (no saved data) load; never re-applied once localStorage holds a state. */
+  const BALI_ALLOWANCE_FIRST_DATE = '2026-12-13';
+  const BALI_ALLOWANCE_LAST_DATE = '2026-12-31';
+  const BALI_ALLOWANCE_AMOUNT = 65000;
+  const BALI_SPENT_AMOUNT = 335000;
+  const SEED_ENTRIES = (() => {
+    const list = [];
+    const first = parseDateStr(BALI_ALLOWANCE_FIRST_DATE);
+    const base = Date.UTC(first.getFullYear(), first.getMonth(), first.getDate());
+    for (let i = 0; i < 400; i++) {
+      const d = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
+      const date = dateToStr(d);
+      if (date > BALI_ALLOWANCE_LAST_DATE) break;
+      list.push({
+        id: `bali-allowance-${date}`,
+        currency: 'IDR',
+        type: 'income',
+        amount: BALI_ALLOWANCE_AMOUNT,
+        cat: 'allowance',
+        date,
+        memo: '매일 용돈',
+        createdAt: base + i * 1000
+      });
+    }
+    list.push({
+      id: 'bali-spending-2026-12-31',
+      currency: 'IDR',
+      type: 'expense',
+      amount: BALI_SPENT_AMOUNT,
+      cat: 'other-out',
+      date: BALI_ALLOWANCE_LAST_DATE,
+      memo: '12/13~31 지출 정산',
+      createdAt: base + 20 * 1000
+    });
+    return list;
+  })();
+
   function defaultState() {
     return {
       version: APP_VERSION,
       settings: {
         defaultCurrency: 'IDR',
-        dailyAllowance: { IDR: 50000, KRW: 5000 },
+        dailyAllowance: { IDR: 65000, KRW: 5000 },
         idrToKrw: 0.0724
       },
       entries: []
     };
+  }
+
+  function initialState() {
+    const base = defaultState();
+    base.entries = SEED_ENTRIES.map((e) => Object.assign({}, e));
+    return base;
   }
 
   function sanitizeState(raw) {
@@ -126,7 +172,7 @@
       const n = Number(v);
       return Number.isFinite(n) && n >= 0 ? Math.min(Math.round(n), 999999999999) : fallback;
     };
-    base.settings.dailyAllowance.IDR = toAmount(da.IDR, 50000);
+    base.settings.dailyAllowance.IDR = toAmount(da.IDR, 65000);
     base.settings.dailyAllowance.KRW = toAmount(da.KRW, 5000);
 
     const rate = Number(s.idrToKrw);
@@ -168,7 +214,13 @@
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return defaultState();
+      if (!raw) {
+        /* first visit on this device: show the Bali allowance records and save them once,
+           so later edits/deletions/reset are kept as they are and never overwritten by the seed. */
+        const fresh = initialState();
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh)); } catch (e) { /* shows in memory only */ }
+        return fresh;
+      }
       return sanitizeState(JSON.parse(raw));
     } catch (err) {
       try {
